@@ -1,8 +1,13 @@
-# 生产端快照同步脚本
+# 生产端快照与 NAS 同步
 
-用于两地群晖双 NAS 测试数据同步。
+## 2026-12-22 同步记录
 
-## 目标
+- 操作人确认已完成 **国内 NAS → 菲律宾 NAS** 的同步操作，见 [Issue #13](https://github.com/jucyeeph/warehouse-system/issues/13)。原计划将菲律宾生产快照传到国内，本次未核验国内的历史版本或恢复能力。
+- 菲律宾本地脚本每 15 分钟刷新同一份副本。当天检查时，过去 24 小时的 96 次任务全部成功，数据库和关联原图核对通过。该周期仅适用于本地快照。
+
+日后核对文件流向时，查看 ShareSync 任务的同步模式。若任务建在国内 NAS 上，“仅上传”表示国内 → 菲律宾，“仅下载”表示菲律宾 → 国内。源端删除也可能同步到目标端，恢复前要先确认有可用的历史版本。参见[群晖同步方向说明](https://kb.synology.cn/zh-cn/DSM/tutorial/Drive_ShareSync_one_way_task)。
+
+## 菲律宾生产端本地快照
 
 生产端真实运行数据：
 
@@ -10,13 +15,11 @@
 /volume1/docker/warehouse-system/data
 ```
 
-定时生成一致性快照到 ShareSync 同步源：
+本地脚本定时更新以下快照目录。
 
 ```text
 /volume1/warehouse-system/data
 ```
-
-ShareSync 再把该目录同步到测试端 NAS。
 
 ## 已落地的生产端路径
 
@@ -27,7 +30,7 @@ ShareSync 再把该目录同步到测试端 NAS。
 /volume1/docker/warehouse-system-snapshot-tools/logs/
 ```
 
-同步文件夹保持清爽，只包含：
+恢复业务时需要保留以下数据库和原图。
 
 ```text
 /volume1/warehouse-system/data/warehouse.db
@@ -79,7 +82,9 @@ cp scripts/nas/run-production-snapshot-cron.sh \
 chmod +x /volume1/docker/warehouse-system-snapshot-tools/*.sh
 ```
 
-## 测试端沙盒重置
+## 测试端沙盒重置（旧方案）
+
+原测试方案通过 ShareSync 把生产端快照传到测试端。以下路径和命令只用于重建测试环境。
 
 测试端 ShareSync 镜像目录：
 

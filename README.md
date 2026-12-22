@@ -1,5 +1,9 @@
 # 仓库到货扫码管理系统
 
+## NAS 同步记录（2026-12-22）
+
+操作人确认已完成 **国内 NAS → 菲律宾 NAS** 的同步操作。菲律宾每 15 分钟更新一次本地快照。国内是否留有可恢复的菲律宾生产数据，本次未核验。详见[快照与同步记录](docs/nas/production-snapshot-sync.md)和 [Issue #13](https://github.com/jucyeeph/warehouse-system/issues/13)。
+
 ## 系统架构
 
 ```
@@ -148,16 +152,16 @@ rm -rf data-test
 
 ---
 
-## ⭐ 两地群晖双 NAS 部署方案
+## 从生产快照重建测试沙盒（旧方案）
 
-### 你的情况
+以下是原有的测试数据同步方案，仅用于重建测试环境。请勿用它判断当前国内 NAS 的同步方向。
 
 - 生产端 NAS：运行正式仓库系统，员工日常扫码、拍照、入库都在这里发生。
 - 测试端 NAS：用于测试新功能，不允许反向影响生产端数据。
-- 已通过 **Synology Drive ShareSync** 建立同步任务：生产端上传到测试端。
+- 测试方案由生产端通过 **Synology Drive ShareSync** 上传副本到测试端。
 - 目标：测试端可以使用接近生产端的真实数据测试，但测试产生的数据可以随时清空，不污染生产端。
 
-### 最终方案：生产快照 → 同步镜像 → 测试沙盒
+### 生产快照 → 同步镜像 → 测试沙盒
 
 不要直接同步生产端正在运行的 `data` 目录，也不要让测试系统直接使用同步目录。
 
@@ -183,7 +187,7 @@ rm -rf data-test
 /volume1/docker/ddq-warehouse-system-test/data-test
 ```
 
-### 三个 data 目录的职责
+### 四个 data 目录的职责
 
 #### 1. 生产端真实运行目录
 
@@ -227,9 +231,9 @@ rm -rf data-test
 
 如果测试数据乱了，停止测试容器后清空这个目录，再从同步镜像目录复制一份即可恢复。
 
-### Synology Drive ShareSync 方向
+### 测试环境的 Synology Drive ShareSync 方向
 
-因为是 **生产端 NAS 主动连接测试端 NAS**，ShareSync 方向应选择：
+旧测试方案要把生产快照传到测试端。在生产端建立 ShareSync 任务时，选择下列模式。
 
 ```text
 仅将数据上传到远程 Synology Drive 服务器
@@ -367,12 +371,9 @@ git pull  # 或重新上传文件
 sudo docker compose up -d --build
 ```
 
-### 备份数据库
-```bash
-# 数据已通过 Synology Drive 同步，也可手动备份
-cp /volume1/docker/warehouse-system/data/warehouse.db \
-   /volume1/backups/warehouse-$(date +%Y%m%d).db
-```
+### 备份数据库和原图
+
+使用[生产快照脚本](docs/nas/production-snapshot-sync.md)生成 SQLite 在线副本并同步原图。不要直接复制正在运行的数据库文件。需要保留某个时间点时，另存同一批次的数据库和 `uploads/`，核对订单与原图后再用于恢复。
 
 ### 停止系统
 ```bash
